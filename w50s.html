@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0b1016">
+<title>عالم مفتوح</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;}
+  html,body{width:100%;height:100%;overflow:hidden;background:#0b1016;font-family:-apple-system,BlinkMacSystemFont,"SF Arabic","Segoe UI",Tahoma,sans-serif;}
+  #gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;}
+  .ui{position:fixed;z-index:10;pointer-events:none;}
+  #load{position:fixed;inset:0;z-index:40;background:#0b1016;color:#e8eef5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;transition:opacity .6s;}
+  #load h1{font-size:20px;font-weight:600;letter-spacing:.5px;}
+  #bar{width:180px;height:3px;background:#22303d;border-radius:3px;overflow:hidden;}
+  #bar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#e0b070,#f2d9a8);transition:width .25s;}
+  #pct{font-size:15px;color:#f2d9a8;font-variant-numeric:tabular-nums;font-weight:600;}
+  #lstat{font-size:12px;color:rgba(233,240,246,.62);max-width:78vw;text-align:center;line-height:1.6;min-height:18px;}
+  #money{top:calc(46px + env(safe-area-inset-top));right:16px;color:#f2d9a8;font-size:12px;font-weight:600;background:rgba(8,14,20,.42);padding:5px 10px;border-radius:20px;border:1px solid rgba(255,255,255,.10);}
+  #clock{top:calc(12px + env(safe-area-inset-top));right:16px;color:#eaf2f8;font-size:13px;font-variant-numeric:tabular-nums;background:rgba(8,14,20,.42);padding:6px 11px;border-radius:20px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.10);}
+  #hint{top:calc(52px + env(safe-area-inset-top));right:16px;color:rgba(233,240,246,.72);font-size:12px;line-height:1.7;background:rgba(8,14,20,.32);padding:8px 12px;border-radius:14px;max-width:56vw;transition:opacity 1.2s;}
+  #stick{position:fixed;left:calc(18px + env(safe-area-inset-left));bottom:calc(24px + env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;z-index:12;
+    background:radial-gradient(circle at 50% 50%,rgba(255,255,255,.10),rgba(255,255,255,.04) 60%,rgba(255,255,255,0) 72%);border:1.5px solid rgba(255,255,255,.22);touch-action:none;}
+  #knob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;background:radial-gradient(circle at 40% 35%,rgba(255,255,255,.85),rgba(215,225,235,.55));box-shadow:0 3px 12px rgba(0,0,0,.35);}
+  #run{position:fixed;right:calc(20px + env(safe-area-inset-right));bottom:calc(34px + env(safe-area-inset-bottom));width:92px;height:92px;border-radius:50%;z-index:12;touch-action:none;
+    background:radial-gradient(circle at 42% 36%,rgba(255,255,255,.20),rgba(255,255,255,.06));border:1.5px solid rgba(255,255,255,.26);color:#eef4f9;font-size:13px;display:flex;align-items:center;justify-content:center;font-weight:600;}
+  #run.on{background:radial-gradient(circle at 42% 36%,rgba(240,200,120,.55),rgba(200,150,70,.25));border-color:rgba(255,220,150,.7);}
+  .lbl{position:absolute;left:0;right:0;text-align:center;bottom:-20px;color:rgba(233,240,246,.55);font-size:11px;}
+  #fps{bottom:calc(8px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);color:rgba(233,240,246,.4);font-size:10px;font-variant-numeric:tabular-nums;}
+  .hidden{opacity:0!important;}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="vig" style="position:fixed;inset:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,rgba(0,0,0,0) 42%,rgba(0,0,0,0.22) 100%)"></div>
+<div id="clock" class="ui">00:00</div>
+<div id="money" class="ui">500 جنيه</div>
+<div id="hint" class="ui">اسحب على الشاشة تلف الكاميرا · العصا تمشي · الزرار يجري · قرّب من عربية وزرار «اركب» يظهر</div>
+<div id="stick"><div id="knob"></div><div class="lbl">مشي</div></div>
+<div id="run">جري<div class="lbl"></div></div>
+<div id="fps" class="ui"></div>
+<div id="load">
+  <h1>بنجهّز العالم…</h1>
+  <div id="bar"><i></i></div>
+  <div id="pct">0%</div>
+  <div id="lstat">بنجهّز…</div>
+</div>
+<script>
+window.__L={p:0,t:[[Math.round(performance.now()),0,'بداية']],
+  set:function(p,t){ if(p>this.p) this.p=p;
+    var b=document.querySelector('#bar i'); if(b) b.style.width=this.p+'%';
+    var n=document.getElementById('pct'); if(n) n.textContent=Math.round(this.p)+'%';
+    if(t){ var s=document.getElementById('lstat'); if(s) s.textContent=t; }
+    this.t.push([Math.round(performance.now()),Math.round(this.p),t||'']); }};
+</script>
+<script src="w50_three.js"></script>
+<script src="w50_lib.js"></script>
+<script src="w50_cb1.js"></script>
+<script src="w50_cb2.js"></script>
+<script src="w50_cb3.js"></script>
+<script src="w50_game.js"></script>
+</body>
+</html>
